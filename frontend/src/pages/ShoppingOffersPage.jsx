@@ -55,6 +55,7 @@ function ProductOfferCard({
   isAdding,
   onDecrease,
   onIncrease,
+  onSetQuantity,
   onView,
   onAddToCart,
 }) {
@@ -125,12 +126,31 @@ function ProductOfferCard({
                 −
               </button>
 
-              <output
-                className="grid min-w-5 place-items-center text-sm font-bold"
-                aria-live="polite"
-              >
-                {quantity}
-              </output>
+              <input
+                type="number"
+                min="0"
+                max={product.stock}
+                step="1"
+                key={quantity}
+                defaultValue={quantity}
+                onBlur={(event) => {
+                  const typed = Math.floor(Number(event.target.value) || 0);
+                  const snapped = Math.min(Math.max(typed, 0), product.stock);
+                  event.target.value = snapped;
+                  if (snapped !== quantity) onSetQuantity(snapped);
+                }}
+                onKeyDown={(event) => {
+                  if (['e', 'E', '+', '-', '.'].includes(event.key)) event.preventDefault(0);
+                  if (event.key === "Enter") event.currentTarget.blur();
+                  if (event.key === "Escape") {
+                    event.stopPropagation();
+                    event.currentTarget.value = quantity;
+                    event.currentTarget.blur();
+                  }
+                }}
+                aria-label={`${product.name} quantity`}
+                className="w-12 rounded-md border border-white/30 bg-transparent text-center text-sm font-bold text-paper focus:border-white focus:outline-none"
+              />
 
               <button
                 type="button"
@@ -214,6 +234,10 @@ function ShoppingOffersPage() {
         Math.max(0, (current[productId] ?? 0) + amount)
       ),
     }));
+  }
+
+  function setQuantity(productId, quantity) {
+    setQuantities((current) => ({ ...current, [productId] : quantity }));
   }
 
   function openProductDetails(product) {
@@ -324,6 +348,7 @@ function ShoppingOffersPage() {
                     onIncrease={() =>
                       changeQuantity(product.id, 1, product.stock)
                     }
+                    onSetQuantity={(quantity) => setQuantity(product.id, quantity)}
                     isAdding={addingId === product.id}
                     onView={openProductDetails}
                     onAddToCart={() => addToCart(product)}
@@ -345,6 +370,7 @@ function ShoppingOffersPage() {
         isAdding={selectedProduct ? addingId === selectedProduct.id : false}
         onDecrease={() => selectedProduct && changeQuantity(selectedProduct.id, -1, Number.POSITIVE_INFINITY)}
         onIncrease={() => selectedProduct && changeQuantity(selectedProduct.id, 1, selectedProduct.stock)}
+        onSetQuantity={(quantity) => selectedProduct && setQuantity(selectedProduct.id, quantity)}
         onAddToCart={() => selectedProduct && addToCart(selectedProduct)}
         onClose={() => setSelectedProduct(null)}
       />

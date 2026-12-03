@@ -10,6 +10,7 @@ public record CartResponse (
         BigDecimal total,
         BigDecimal subtotal,
         BigDecimal deliveryFee,
-        BigDecimal totalWeight
+        BigDecimal totalWeight,
+        BigDecimal tax
 ) {}
 

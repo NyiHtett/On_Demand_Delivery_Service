@@ -20,6 +20,7 @@ public class CartService {
     // Requirements 3b/3c: free delivery under 20 lb, $10 at 20 lb or more.
     public static final BigDecimal FREE_DELIVERY_LIMIT_LBS = BigDecimal.valueOf(20);
     public static final BigDecimal DELIVERY_FEE = BigDecimal.valueOf(10);
+    public static final BigDecimal TAX_RATE = BigDecimal.valueOf(.10);
 
     private final CartDao cartDao;
     private final ProductDao productDao;
@@ -33,6 +34,10 @@ public class CartService {
         return totalWeight.compareTo(FREE_DELIVERY_LIMIT_LBS) >= 0 ? DELIVERY_FEE : BigDecimal.ZERO;
     }
 
+    public static BigDecimal taxFor(BigDecimal sub) {
+        return sub.multiply(TAX_RATE).setScale(2, RoundingMode.HALF_UP);
+    }
+
     public CartResponse getCurrentCart(Long id) {
         // id -> cart id
         // cart id -> retrieve all entries containing cartID
@@ -42,6 +47,7 @@ public class CartService {
             return new CartResponse(
                     -1L,
                     List.copyOf(List.of()),
+                    new BigDecimal(0),
                     new BigDecimal(0),
                     new BigDecimal(0),
                     new BigDecimal(0),
@@ -66,7 +72,8 @@ public class CartService {
         }
 
         BigDecimal deliveryFee = deliveryFeeFor(unitWeight);
-        BigDecimal totalPrice = subTotal.add(deliveryFee);
+        BigDecimal tax = taxFor(subTotal);
+        BigDecimal totalPrice = subTotal.add(tax).add(deliveryFee);
 
         return new CartResponse(
                 cartId,
@@ -74,7 +81,8 @@ public class CartService {
                 totalPrice.setScale(2, RoundingMode.HALF_UP),
                 subTotal.setScale(2, RoundingMode.HALF_UP),
                 deliveryFee.setScale(2, RoundingMode.HALF_UP),
-                unitWeight.setScale(3, RoundingMode.HALF_UP)
+                unitWeight.setScale(3, RoundingMode.HALF_UP),
+                tax
         );
     }
 

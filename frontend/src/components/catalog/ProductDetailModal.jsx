@@ -6,6 +6,7 @@ function ProductDetailModal({
   isAdding,
   onDecrease,
   onIncrease,
+  onSetQuantity,
   onAddToCart,
   onClose,
 }) {
@@ -101,9 +102,31 @@ function ProductDetailModal({
                   >
                     −
                   </button>
-                  <output className="grid min-w-8 place-items-center font-bold" aria-live="polite">
-                    {quantity}
-                  </output>
+                  <input
+                    type="number"
+                    min="0"
+                    max={product.stock}
+                    step="1"
+                    key={quantity}
+                    defaultValue={quantity}
+                    onBlur={(event) => {
+                      const typed = Math.floor(Number(event.target.value) || 0);
+                      const snapped = Math.min(Math.max(typed, 0), product.stock);
+                      event.target.value = snapped;
+                      if (snapped !== quantity) onSetQuantity(snapped);
+                    }}
+                    onKeyDown={(event) => {
+                      if (['e', 'E', '+', '-', '.'].includes(event.key)) event.preventDefault(0);
+                      if (event.key === "Enter") event.currentTarget.blur();
+                      if (event.key === "Escape") {
+                        event.stopPropagation();
+                        event.currentTarget.value = quantity;
+                        event.currentTarget.blur();
+                      }
+                    }}
+                    aria-label={`${product.name} quantity`}
+                    className="h-10 w-16 rounded-lg border border-brand-green-100 text-center font-bold focus:border-brand-green-500 focus:outline-none"
+                  />
                   <button
                     type="button"
                     onClick={onIncrease}

@@ -66,6 +66,10 @@ public class StripePaymentService {
         if (order.deliveryFee().compareTo(BigDecimal.ZERO) > 0) {
             params.addLineItem(lineItem("Robot delivery (orders 20 lb and over)", order.deliveryFee(), 1));
         }
+        BigDecimal tax = CartService.taxFor(order.subtotal());
+        if (tax.compareTo(BigDecimal.ZERO) > 0) {
+            params.addLineItem(lineItem("Sales tax (10%)", tax, 1));
+        }
         return client().v1().checkout().sessions().create(params.build());
     }
 
