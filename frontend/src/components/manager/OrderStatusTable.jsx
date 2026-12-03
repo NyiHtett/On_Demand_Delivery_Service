@@ -54,7 +54,7 @@ function OrderStatusTable() {
 
         <tbody>
           {orders.map((order) => {
-            const total = Number(order.subtotal) + Number(order.deliveryFee);
+            const total = Number(order.subtotal) + Math.round(Number(order.subtotal) * 10) / 100 + Number(order.deliveryFee);
             const isExpanded = expandedIds.includes(order.orderId);
 
             return (
@@ -93,6 +93,7 @@ function OrderStatusTable() {
                           {item.quantity} x {item.productName} @ ${Number(item.unitPrice).toFixed(2)} and {item.unitWeight} lbs per unit; price: ${(Number(item.quantity) * Number(item.unitPrice)).toFixed(2)}, weight: {(Number(item.quantity) * Number(item.unitWeight)).toFixed(3)}
                         </p>
                       ))}
+                      <p>Sales Tax (10%): ${(Math.round(Number(order.subtotal) * 10) /100).toFixed(2)}</p>
                       <p>Delivery Fee: ${order.deliveryFee.toFixed(2)}</p>
                     </td>
                   </tr>

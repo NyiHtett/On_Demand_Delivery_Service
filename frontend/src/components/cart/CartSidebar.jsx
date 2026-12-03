@@ -27,6 +27,10 @@ function CartSidebar({ summary, checkoutLink = true }) {
           <dd>{formatMoney(summary.subtotal)}</dd>
         </div>
         <div className="flex justify-between gap-4">
+          <dt>Sales Tax (10%)</dt>
+          <dd>{formatMoney(summary.tax)}</dd>
+        </div>
+        <div className="flex justify-between gap-4">
           <dt>Robot delivery {summary.deliveryFee > 0 ? '(20 lb and over)' : '(under 20 lb)'}</dt>
           <dd>{summary.deliveryFee > 0 ? formatMoney(summary.deliveryFee) : 'free'}</dd>
         </div>

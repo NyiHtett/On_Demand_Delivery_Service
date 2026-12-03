@@ -132,6 +132,7 @@ function CheckoutPage() {
     totalWeight: Number(cart?.totalWeight ?? 0),
     subtotal: Number(cart?.subtotal ?? 0),
     deliveryFee: Number(cart?.deliveryFee ?? 0),
+    tax: Number(cart?.tax ?? 0),
     total: Number(cart?.total ?? 0),
   };
 

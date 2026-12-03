@@ -37,7 +37,7 @@ public class CartControllerTest {
     @MockitoBean
     UserDao userDao;
 
-    CartResponse emptyCart = new CartResponse(1L, List.of(), BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
+    CartResponse emptyCart = new CartResponse(1L, List.of(), BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
 
     // the logged in user is always user 1
     private void loginAs(String token, String userType) {

@@ -30,7 +30,7 @@ function OrderHistoryPage() {
   }, 5000, isLoggedIn);
 
   async function handleCancel(order) {
-    if (!window.confirm(`Cancel order #${order.orderId}? You'll be refunded ${formatMoney(Number(order.subtotal) + Number(order.deliveryFee))}.`)) return;
+    if (!window.confirm(`Cancel order #${order.orderId}? You'll be refunded ${formatMoney(Number(order.subtotal) + Math.round(Number(order.subtotal) * 10) / 100 + Number(order.deliveryFee))}.`)) return;
     try {
       const updated = await cancelOrder(order.orderId);
       setOrders((current) => current.map((o) => (o.orderId === updated.orderId ? updated : o)));
@@ -83,7 +83,7 @@ function OrderHistoryPage() {
                         cancel order
                       </button>
                     ) : <span />}
-                    <strong className="font-display text-lg text-brand-orange-500">{formatMoney(Number(order.subtotal) + Number(order.deliveryFee))}</strong>
+                    <strong className="font-display text-lg text-brand-orange-500">{formatMoney(Number(order.subtotal) + Math.round(Number(order.subtotal) * 10) / 100 + Number(order.deliveryFee))}</strong>
                   </div>
                 </li>
               ))}
