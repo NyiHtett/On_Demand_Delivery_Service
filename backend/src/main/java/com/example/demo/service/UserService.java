@@ -119,6 +119,24 @@ public class UserService {
     }
 
     public AccountResponse updateCurrentAccount(Long user_id, AccountRequest accountRequest) {
+        if (accountRequest == null) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "Name and email are required."
+            );
+        }
+
+        if (accountRequest.name() == null || accountRequest.name().isBlank() || !accountRequest.name().trim().matches(NAME_PATTERN)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Name is required. 1-150 chars required.");
+        }
+
+        if (accountRequest.email() == null ||
+                !accountRequest.email().trim().matches(
+                        EMAIL_PATTERN
+                )) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Email is not valid.");
+        }
+
         String name = accountRequest.name().trim();
         String email = accountRequest.email().trim();
         // phone and address are optional, so blank ones are saved as null

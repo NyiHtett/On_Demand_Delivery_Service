@@ -14,6 +14,8 @@ import {
   getPaymentMethods,
 } from '../services/paymentMethodService';
 
+const NAME_PATTERN = /^[a-zA-Z]([a-zA-Z\s'-]{0,148}[a-zA-Z])?$/;
+
 function toProfile(account) {
   return {
     id: account.id ?? account.user_id,
@@ -89,6 +91,11 @@ function AccountPage() {
     event.preventDefault();
     setProfileMessage('');
     setProfileError('');
+
+    if (!NAME_PATTERN.test(profile.name.trim())) {
+      setProfileError('Name is required. 1-150 chars required.');
+      return;
+    }
 
     // phone is optional, but if given it needs 10-15 digits
     const phone = profile.phone.trim();
