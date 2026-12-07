@@ -5,6 +5,7 @@ import AccountForm from '../components/account/AccountForm';
 import PaymentMethod from '../components/account/PaymentMethod';
 import {
   getCurrentUser,
+  logoutUser,
   updateCurrentUser,
 } from '../services/customerService';
 import {
@@ -246,9 +247,13 @@ function AccountPage() {
           )}
           <div className="mt-8 flex justify-center">
             <button
-              onClick={() => {
-                localStorage.removeItem('api_token');
-                window.location.href = '/login';
+              onClick={async () => {
+                // ends the session on the server too, so the old token stops working
+                try {
+                  await logoutUser();
+                } finally {
+                  window.location.href = '/login';
+                }
               }}
               type="button"
               className="min-h-12 rounded-xl bg-red-600 px-6 font-display font-bold text-white transition-colors hover:bg-red-700 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-red-500"
