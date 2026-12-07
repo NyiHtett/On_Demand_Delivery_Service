@@ -25,6 +25,9 @@ function removeCartItem(productId) {
 function checkoutCart(deliveryAddress) {
   return post('/checkout/session', { deliveryAddress });
 }
+function validateAddress(address) {
+  return post('/address/validate', address);
+}
 // After Stripe redirects back: { sessionId } or, when Stripe isn't configured, { orderId }.
 function confirmCheckout(params) {
   return post('/checkout/confirm', params);
@@ -70,6 +73,7 @@ export {
   getOrder,
   getOrders,
   updateOrderStatus,
+  validateAddress,
   getPaymentMethods,
   removeCartItem,
   updateAccount,

@@ -20,7 +20,8 @@ import com.example.demo.dto.UserResponse;
 
 public class UserServiceTest {
   UserDao userDao = mock(UserDao.class);
-  UserService userService = new UserService(userDao);
+  AddressValidationService addressValidationService = mock(AddressValidationService.class);
+  UserService userService = new UserService(userDao, addressValidationService);
 
   @Test 
   public void signUpStoresValidPasswordHash() {

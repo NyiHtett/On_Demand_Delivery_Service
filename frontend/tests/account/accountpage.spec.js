@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { runLogIn_OnlyTest } from '../loginAndSignUp/loginFlow';
+import { splitAddress } from '../../src/components/address/AddressComponent';
 
 const frontendUrl = 'http://localhost:5173';
 const backendUrl = 'http://localhost:8080';
@@ -32,6 +33,44 @@ function getToken(responseBody) {
 }
 
 test.describe('Account page frontend', () => {
+  test('shows the corrected address immediately after saving', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('api_token', 'test-token'));
+    let updateBody;
+    await page.route('**/api/users/me', async (route) => {
+      if (route.request().method() === 'PUT') {
+        updateBody = route.request().postDataJSON();
+        await route.fulfill({ json: {
+          user_id: 4,
+          user_name: 'Maria Lopez',
+          email: 'maria.lopez@example.com',
+          address: '777 The Alameda, San Jose, CA 95126',
+          phone: '',
+          user_type: 'Employee',
+        } });
+        return;
+      }
+
+      await route.fulfill({ json: {
+        user_id: 4,
+        user_name: 'Maria Lopez',
+        email: 'maria.lopez@example.com',
+        address: '777 The, San Jose, CA 95126',
+        phone: '',
+        user_type: 'Employee',
+      } });
+    });
+    await page.goto('/account');
+
+    await expect(page.locator('#address-street')).toHaveValue('777 The');
+    await page.locator('#address-street').fill('777 The Almeda');
+    await expect(page.locator('#address-street')).toHaveValue('777 The Almeda');
+    await page.getByRole('button', { name: 'update information' }).click();
+
+    await expect(page.getByText('Account information updated.')).toBeVisible();
+    expect(updateBody.address.street).toBe('777 The Almeda');
+    await expect(page.locator('#address-street')).toHaveValue('777 The Alameda');
+  });
+
   test("account login, read, update", async ({page}, testInfo) => {
     await runLogIn_OnlyTest(page, testInfo, 
       {
@@ -81,20 +120,28 @@ async function readAccountInfo(account, page) {
     account.email
   );
 
-  await expect(page.locator('#account-address')).toHaveValue(
-    account.address
-  );
-
   await expect(page.locator('#account-phone')).toHaveValue(
     account.phone
   );
+
+  const { street, city, state, zip } = splitAddress(account.address);
+  await expect(page.getByRole('textbox', { name: 'STREET ADDRESS' })).toHaveValue(street);
+  await expect(page.getByRole('textbox', { name: 'CITY' })).toHaveValue(city);
+  await expect(page.getByRole('textbox', { name: 'STATE' })).toHaveValue(state);
+  await expect(page.getByRole('textbox', { name: 'ZIP CODE' })).toHaveValue(zip);
+
 }
 
 async function updateAccountInfo(account, page) {
   await page.locator('#account-name').fill(account.user_name);
   await page.locator('#account-email').fill(account.email);
-  await page.locator('#account-address').fill(account.address);
   await page.locator('#account-phone').fill(account.phone);
+
+  const { street, city, state, zip } = splitAddress(account.address);
+  await page.getByRole('textbox', { name: 'STREET ADDRESS' }).fill(street);
+  await page.getByRole('textbox', { name: 'CITY' }).fill(city);
+  await page.getByRole('textbox', { name: 'STATE' }).fill(state);
+  await page.getByRole('textbox', { name: 'ZIP CODE' }).fill(zip);
 
   await page
     .getByRole('button', { name: 'update information' })

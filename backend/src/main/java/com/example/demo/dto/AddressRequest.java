@@ -5,4 +5,6 @@ public record AddressRequest (
     String city,
     String state,
     String zip
-) {}
+) {
+    public String toString() {return street + ", " + city + ", " + state + ", " + zip;}
+}

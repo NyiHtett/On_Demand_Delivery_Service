@@ -7,7 +7,12 @@ export async function loginAsCustomer(page) {
     user_id: 4,
     user_name: 'Maria Lopez',
     email: 'maria.lopez@example.com',
-    address: '777 The Alameda, San Jose, CA 95126',
+    address: {
+      "street": "777 The Alameda",
+      "city": "San Jose",
+      "state": "CA",
+      "zip": "95126"
+    },
     phone: '14085550101',
     user_type: 'Customer',
   });

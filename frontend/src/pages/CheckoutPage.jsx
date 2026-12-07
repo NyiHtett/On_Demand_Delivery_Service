@@ -5,30 +5,20 @@ import Header from '../components/layout/Header';
 import { formatMoney } from '../components/orders/DeliveryStatus';
 import { API_TOKEN_KEY } from '../services/apiClient';
 import { getCurrentUser } from '../services/customerService';
-import { cancelCheckout, checkoutCart, getCart } from '../services/orderService';
-
-function splitAddress(value = '') {
-  // the city is the part right before the state, so "123 Main St, Apt 4, San Jose, CA 95112" keeps the apartment in the street
-  const match = value
-    .replace(/\s*,?\s*\n\s*/g, ', ')
-    .match(/^\s*(.+?)\s*,\s*([^,]+?)\s*,\s*([A-Za-z]{2})[\s,]+(\d{5}(?:-\d{4})?)\s*$/);
-  return match
-    ? { street: match[1], city: match[2], state: match[3], zip: match[4] }
-    : { street: value, city: '', state: '', zip: '' };
-}
+import { cancelCheckout, checkoutCart, getCart, validateAddress } from '../services/orderService';
+import AddressForm, { isValidAddress, splitAddress, useAddress } from '../components/address/AddressComponent';
 
 function CheckoutPage() {
   const isLoggedIn = Boolean(localStorage.getItem(API_TOKEN_KEY));
   const [searchParams, setSearchParams] = useSearchParams();
   const [cart, setCart] = useState(null);
-  const [street, setStreet] = useState('');
-  const [city, setCity] = useState('');
-  const [state, setState] = useState('');
-  const [zip, setZip] = useState('');
+  const [address, handleAddress, setAddress] = useAddress(undefined, () => {
+    setNotice('');
+    setError('');
+  });
   const [isLoading, setIsLoading] = useState(isLoggedIn);
   const [isPaying, setIsPaying] = useState(false);
   const [error, setError] = useState('');
-  const [addressError, setAddressError] = useState(false);
   const [notice, setNotice] = useState('');
 
   useEffect(() => {
@@ -51,11 +41,12 @@ function CheckoutPage() {
         if (!isCurrent) return;
         setCart(cartResponse);
         if (account?.address) {
-          const savedAddress = splitAddress(account.address);
-          setStreet((current) => current || savedAddress.street);
-          setCity((current) => current || savedAddress.city);
-          setState((current) => current || savedAddress.state);
-          setZip((current) => current || savedAddress.zip);
+          const savedAddress = typeof account.address === 'string'
+            ? splitAddress(account.address)
+            : account.address;
+          setAddress((current) => (
+            isValidAddress(current) ? current : savedAddress
+          ));
         }
       } catch (loadError) {
         if (isCurrent) setError(loadError.message || 'Unable to load your cart.');
@@ -74,53 +65,30 @@ function CheckoutPage() {
   async function handlePay(event) {
     event.preventDefault();
     setError('');
-    setAddressError(false);
-
-
-    const hasValidStreet = street.trim().length >= 3;
-    const hasValidCity = /^[A-Za-z .'-]+$/.test(city.trim())
-    const hasValidState = /^[A-Za-z]{2}$/.test(state.trim())
-    const hasValidZip =  /^\d{5}(?:-\d{4})?$/.test(zip.trim());
-
-
-    if (!hasValidStreet) {
-      setAddressError(true);
-      setError('Please enter a correct street.');
-      return;
-    }
-    if (!hasValidCity) {
-      setAddressError(true);
-      setError('Please enter a correct city.');
-      return;
-    }
-    if (!hasValidState) {
-      setAddressError(true);
-      setError('Please enter a correct state.');
-      return;
-    }
-    if (!hasValidZip) {
-      setAddressError(true);
-      setError('Please enter a correct ZIP code.');
-      return;
-    }
-    const address = 
-    {
-      "street" : street.trim(),
-      "city" : city.trim(),
-      "state" : state.trim(),
-      "zip" : zip.trim()
-    };
     setIsPaying(true);
     try {
-      const { url } = await checkoutCart(address);
+      const validatedAddress = await validateAddress(address);
+      const correctedAddress = {
+        street: validatedAddress.street,
+        city: validatedAddress.city,
+        state: validatedAddress.state,
+        zip: validatedAddress.zip,
+      };
+      const addressChanged = Object.keys(correctedAddress).some((field) => (
+        correctedAddress[field] !== address[field].trim()
+      ));
+
+      if (addressChanged) {
+        setAddress(correctedAddress);
+        setNotice('We corrected your address. Please review it and click pay again.');
+        setIsPaying(false);
+        return;
+      }
+
+      const { url } = await checkoutCart(correctedAddress);
       window.location.assign(url);
     } catch (payError) {
-      const addressWasRejected = payError.status === 400
-        && /address|verified/i.test(payError.message || '');
-      setAddressError(addressWasRejected);
-      setError(addressWasRejected
-        ? 'Please enter a correct address.'
-        : (payError.message || 'Checkout failed. Please try again.'));
+      setError(payError.message || 'Checkout failed. Please try again.');
       setIsPaying(false);
       getCart().then(setCart).catch(() => {});
     }
@@ -169,64 +137,16 @@ function CheckoutPage() {
             </ul>
           </section>
 
-          <fieldSet className="grid gap-2">
-            <legend className="flex items-center gap-2 font-display text-xl font-black text-brand-green-700">
-              deliver to
-              {addressError && <span className="font-sans text-2xl font-black leading-none text-red-600" aria-label="Address error">!</span>}
-            </legend>
-            <div className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(4rem,0.6fr)_minmax(6rem,0.8fr)]">
-              <label className="grid min-w-0 gap-1">
-                <span className="text-sm font-bold text-ink/70">street address</span>
-                <input
-                  id="checkout-street"
-                  value={street}
-                  onChange={(event) => { setStreet(event.target.value); setAddressError(false); }}
-                  required
-                  placeholder="Street address"
-                  className="min-w-0 w-full rounded-lg border-2 border-brand-green-100 bg-paper px-3 py-2 text-ink outline-none focus:border-brand-green-500"
-                />
-              </label>
-              <label className="grid min-w-0 gap-1">
-                <span className="text-sm font-bold text-ink/70">city</span>
-                <input
-                  id="checkout-city"
-                  value={city}
-                  onChange={(event) => { setCity(event.target.value); setAddressError(false); }}
-                  required
-                  placeholder="City"
-                  className="min-w-0 w-full rounded-lg border-2 border-brand-green-100 bg-paper px-3 py-2 text-ink outline-none focus:border-brand-green-500"
-                />
-              </label>
-              <label className="grid min-w-0 gap-1">
-                <span className="text-sm font-bold text-ink/70">state</span>
-                <input
-                  id="checkout-state"
-                  value={state}
-                  onChange={(event) => { setState(event.target.value); setAddressError(false); }}
-                  required
-                  maxLength={2}
-                  placeholder="State"
-                  className="min-w-0 w-full rounded-lg border-2 border-brand-green-100 bg-paper px-3 py-2 text-ink uppercase outline-none focus:border-brand-green-500"
-                />
-              </label>
-              <label className="grid min-w-0 gap-1">
-                <span className="text-sm font-bold text-ink/70">ZIP code</span>
-                <input
-                  id="checkout-zip"
-                  value={zip}
-                  onChange={(event) => { setZip(event.target.value); setAddressError(false); }}
-                  required
-                  inputMode="numeric"
-                  placeholder="ZIP code"
-                  className="min-w-0 w-full rounded-lg border-2 border-brand-green-100 bg-paper px-3 py-2 text-ink outline-none focus:border-brand-green-500"
-                />
-              </label>
-            </div>
-          </fieldSet>
+          <div>
+            <AddressForm
+              address={address}
+              onChange={handleAddress}
+            />
+          </div>
 
           <button
             type="submit"
-            disabled={isPaying || !street.trim() || !city.trim() || !state.trim() || !zip.trim()}
+            disabled={isPaying || !isValidAddress(address)}
             className="flex min-h-12 w-full items-center justify-center rounded-xl bg-brand-orange-400 px-5 font-display font-bold text-brand-green-700 hover:bg-brand-orange-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isPaying ? 'opening secure payment…' : `pay ${formatMoney(summary.total)}`}

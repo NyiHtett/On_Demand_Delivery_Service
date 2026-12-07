@@ -100,26 +100,7 @@ public class CheckoutService {
     }
 
     public CheckoutSessionResponse createSession(long userId, AddressRequest address) {
-        if (address == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Enter a delivery address.");
-        }
-        AddressValidationResponse response = null;
-        if (addressValidationService != null) {
-            try {
-                response = addressValidationService.isValid(address);
-                if (!response.valid()) {
-                    throw new ApiException(HttpStatus.BAD_REQUEST,
-                        "That delivery address could not be verified. Please enter a complete street address.");
-                }
-            } catch (IllegalStateException exception) {
-                throw new ApiException(HttpStatus.BAD_GATEWAY,
-                    "Address validation is temporarily unavailable. Please try again.");
-            }
-        }
-
-        if (response == null) 
-            throw new ApiException(HttpStatus.NOT_FOUND, "The response is null even though the address is valid.");
-        final AddressValidationResponse finalResponse = response;
+        final AddressValidationResponse finalResponse = addressValidationService.checkAddress(address);
         long orderId = transactionTemplate.execute(status -> placePendingOrder(userId, finalResponse.toString()));
 
         if (!stripe.isEnabled()) {

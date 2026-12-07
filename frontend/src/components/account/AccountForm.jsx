@@ -1,4 +1,15 @@
+import AddressComponent from "../address/AddressComponent";
+
 function AccountForm({ profile, onChange, onSubmit, message }) {
+  function handleAddressChange(event) {
+    onChange({
+      target: {
+        name: 'address',
+        value: { ...profile.address, [event.target.name]: event.target.value },
+      },
+    });
+  }
+
   return (
     <section
       className="rounded-2xl border-2 border-brand-green-100 bg-white p-6 shadow-sm sm:p-8"
@@ -52,24 +63,6 @@ function AccountForm({ profile, onChange, onSubmit, message }) {
 
         <div>
           <label
-            htmlFor="account-address"
-            className="mb-2 block font-display text-sm font-bold uppercase tracking-wide text-ink/70"
-          >
-            address
-          </label>
-
-          <textarea
-            id="account-address"
-            name="address"
-            value={profile.address}
-            onChange={onChange}
-            rows="3"
-            className="w-full resize-none rounded-xl border-2 border-brand-green-100 bg-brand-green-50 px-4 py-3 text-ink outline-none focus:border-brand-green-600"
-          />
-        </div>
-
-        <div>
-          <label
             htmlFor="account-phone"
             className="mb-2 block font-display text-sm font-bold uppercase tracking-wide text-ink/70"
           >
@@ -84,6 +77,13 @@ function AccountForm({ profile, onChange, onSubmit, message }) {
             onChange={onChange}
             placeholder="(408) 555-0101"
             className="min-h-12 w-full rounded-xl border-2 border-brand-green-100 bg-brand-green-50 px-4 text-ink outline-none focus:border-brand-green-600"
+          />
+        </div>
+
+        <div>
+          <AddressComponent
+            address={profile.address}
+            onChange={handleAddressChange}
           />
         </div>
 

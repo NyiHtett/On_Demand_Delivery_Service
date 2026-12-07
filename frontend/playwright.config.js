@@ -4,7 +4,7 @@ import { defineConfig } from '@playwright/test';
 const now = new Date();
 const timestamp = now.toISOString().replace(/T/, '_').replace(/[:.]/g, '').slice(0, 15);
 const reportDir = `./test_reports/${timestamp}`;
-const CI = true;
+const CI = process.env.CI === 'true';
 export const BASE_URL = "http://localhost:5173/";
 
 export default defineConfig({

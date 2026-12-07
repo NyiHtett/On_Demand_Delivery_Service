@@ -13,6 +13,10 @@ import {
   deletePaymentMethod,
   getPaymentMethods,
 } from '../services/paymentMethodService';
+import {
+  isValidAddress,
+  splitAddress,
+} from '../components/address/AddressComponent';
 
 const NAME_PATTERN = /^[a-zA-Z]([a-zA-Z\s'-]{0,148}[a-zA-Z])?$/;
 
@@ -21,7 +25,7 @@ function toProfile(account) {
     id: account.id ?? account.user_id,
     name: account.name ?? account.user_name ?? '',
     email: account.email ?? '',
-    address: account.address ?? '',
+    address: splitAddress(account.address ?? ''),
     phone: account.phone ?? '',
     userType: account.userType ?? account.user_type ?? '',
   };
@@ -105,10 +109,20 @@ function AccountPage() {
       return;
     }
 
+    const hasAddress = Object.values(profile.address)
+      .some((value) => value.trim() !== '');
+    if (hasAddress && !isValidAddress(profile.address)) {
+      setProfileError('Enter a complete street address, city, state, and ZIP code, or clear all address fields.');
+      return;
+    }
+
     setIsSaving(true);
 
     try {
-      const updatedAccount = await updateCurrentUser(profile);
+      const updatedAccount = await updateCurrentUser({
+        ...profile,
+        address: hasAddress ? profile.address : null,
+      });
       setProfile(toProfile(updatedAccount));
       setProfileMessage('Account information updated.');
     } catch (error) {

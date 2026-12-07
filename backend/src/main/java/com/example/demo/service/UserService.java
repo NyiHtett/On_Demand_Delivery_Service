@@ -5,6 +5,8 @@ import java.util.Optional;
 
 import com.example.demo.dao.UserDao;
 import com.example.demo.dto.AccountResponse;
+import com.example.demo.dto.AddressRequest;
+import com.example.demo.dto.AddressValidationResponse;
 import com.example.demo.dto.AuthResponse;
 import com.example.demo.dto.SignUpRequest;
 import com.example.demo.dto.UserResponse;
@@ -29,9 +31,11 @@ public class UserService {
         
     private final UserDao userDao;
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+    private final AddressValidationService addressValidationService;
 
-    public UserService(UserDao userDao) {
+    public UserService(UserDao userDao, AddressValidationService addressValidationService) {
         this.userDao = userDao;
+        this.addressValidationService = addressValidationService;
     }
 
     public List<UserResponse> getAllUsers() {
@@ -139,14 +143,20 @@ public class UserService {
 
         String name = accountRequest.name().trim();
         String email = accountRequest.email().trim();
-        // phone and address are optional, so blank ones are saved as null
-        String phone = blankToNull(accountRequest.phone());
-        String Address = blankToNull(accountRequest.address());
-        if (phone != null && (!phone.matches(PHONE_PATTERN) || phone.length() > 20
+        String phone = accountRequest.phone() == null ? "" : accountRequest.phone().trim();
+
+        String address = null;
+        AddressRequest requestedAddress = accountRequest.address();
+        if (requestedAddress != null && hasAddressContent(requestedAddress)) {
+            address = addressValidationService.checkAddress(requestedAddress).toString();
+        }
+
+
+        if (!phone.isEmpty() && (!phone.matches(PHONE_PATTERN) || phone.length() > 20
                 || phone.replaceAll("\\D", "").length() < 10 || phone.replaceAll("\\D", "").length() > 15)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Enter a valid phone number (10-15 digits).");
         }
-        userDao.updateAccount(user_id, name, email, phone, Address);
+        userDao.updateAccount(user_id, name, email, phone, address);
         return userDao.getCurrentAccountByUserId(user_id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Account not found."));
     }
 
@@ -154,13 +164,17 @@ public class UserService {
         userDao.deleteSession(apiToken);
     }
 
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
-    }
-
     public String hashPassword(String password) {
         return passwordEncoder.encode(password);
     }
 
+    private static boolean hasAddressContent(AddressRequest address) {
+        return hasText(address.street()) || hasText(address.city())
+            || hasText(address.state()) || hasText(address.zip());
+    }
+
+    private static boolean hasText(String value) {
+        return value != null && !value.isBlank();
+    }
 
 }

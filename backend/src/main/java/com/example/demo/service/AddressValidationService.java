@@ -5,8 +5,10 @@ import com.example.demo.dto.AddressValidationResponse;
 import com.example.demo.dto.GeoCodioResponse;
 import com.example.demo.dto.GeoCodioResponse.AddressComponents;
 import com.example.demo.dto.GeoCodioResponse.GeoCodioResult;
+import com.example.demo.exception.ApiException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -14,6 +16,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.Locale;
 import java.util.Set;
 
 /** Calls Geocodio's Address Validation API before an order is created. */
@@ -31,10 +34,9 @@ public class AddressValidationService {
         this.apiKey = apiKey == null ? "" : apiKey.trim();
     }
 
-    public AddressValidationResponse isValid(AddressRequest addressRequest) {
-        // Keep local development usable when no Geocodio key is configured.
+    private AddressValidationResponse isValid(AddressRequest addressRequest) {
         if (apiKey.isBlank()) {
-            return new AddressValidationResponse(true, null, addressRequest.street(), addressRequest.city(),
+            return new AddressValidationResponse(true, "Address saved without provider verification.", addressRequest.street(), addressRequest.city(),
                 addressRequest.state(), addressRequest.zip());
         }
 
@@ -61,31 +63,87 @@ public class AddressValidationService {
             }
 
             GeoCodioResult bestMatch = geoResponse.results().get(0);
-
-            AddressComponents components = bestMatch.addressComponents();
-
-            if (bestMatch.accuracy() < 0.8
-                    || !EXACT_MATCHES.contains(bestMatch.accuracyType())
-                    || components.number() == null) {
-                return new AddressValidationResponse(false, "Could not verify exact street address, too far from existing addresses.", null, null, null, null);
-            }
-
-            String cleanStreet = components.number() + " " + components.formattedStreet();
-            if (components.unitNumber() != null) {
-                String unitType = components.unitType() == null ? "Unit" : components.unitType();
-                cleanStreet += " " + unitType + (unitType.equals("#") ? "" : " ") + components.unitNumber();
-            }
-
-            return new AddressValidationResponse(
-                true,
-                "Address verified.",
-                cleanStreet,
-                components.city(),
-                components.state(),
-                components.zip()
-            );
+            return correctedAddress(bestMatch);
         } catch (Exception exception) {
             throw new IllegalStateException("Geocodio address validation failed", exception);
         }
+    }
+
+    static AddressValidationResponse correctedAddress(GeoCodioResult match) {
+        AddressComponents components = match.addressComponents();
+        if (match.accuracy() < 0.8
+                || !EXACT_MATCHES.contains(match.accuracyType())
+                || components == null
+                || !hasText(match.formattedAddress())
+                || !hasText(components.number())
+                || !hasText(components.city())
+                || !hasText(components.state())
+                || !hasText(components.zip())) {
+            return new AddressValidationResponse(false, "Could not verify exact street address.", null, null, null, null);
+        }
+
+        String formattedAddress = match.formattedAddress().trim();
+        String citySeparator = ", " + components.city();
+        int cityIndex = formattedAddress.toLowerCase(Locale.ROOT)
+            .lastIndexOf(citySeparator.toLowerCase(Locale.ROOT));
+        if (cityIndex <= 0) {
+            return new AddressValidationResponse(false, "Could not read the corrected street address.", null, null, null, null);
+        }
+
+        String cleanStreet = formattedAddress.substring(0, cityIndex).trim();
+        if (!cleanStreet.startsWith(components.number())) {
+            return new AddressValidationResponse(false, "Could not read the corrected street address.", null, null, null, null);
+        }
+        if (hasText(components.unitNumber())
+                && !cleanStreet.toLowerCase(Locale.ROOT)
+                    .contains(components.unitNumber().toLowerCase(Locale.ROOT))) {
+            String unitType = hasText(components.unitType()) ? components.unitType() : "Unit";
+            cleanStreet += " " + unitType + (unitType.equals("#") ? "" : " ") + components.unitNumber();
+        }
+
+        return new AddressValidationResponse(
+            true,
+            "Address verified.",
+            cleanStreet,
+            components.city(),
+            components.state(),
+            components.zip()
+        );
+    }
+
+    public AddressValidationResponse checkAddress(AddressRequest address) {
+        if (address == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Enter an address.");
+        }
+
+        String street = address.street() == null ? "" : address.street().trim();
+        String city = address.city() == null ? "" : address.city().trim();
+        String state = address.state() == null ? "" : address.state().trim().toUpperCase();
+        String zip = address.zip() == null ? "" : address.zip().trim();
+        if (street.isEmpty() || city.isEmpty() || state.isEmpty() || zip.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                "Enter a complete street address, city, state, and ZIP code.");
+        }
+        if (!state.matches("[A-Z]{2}") || !zip.matches("\\d{5}(?:-\\d{4})?")) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                "Enter a valid two-letter state and ZIP code.");
+        }
+
+        AddressRequest normalizedAddress = new AddressRequest(street, city, state, zip);
+        try {
+            AddressValidationResponse response = isValid(normalizedAddress);
+            if (!response.valid()) {
+                throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "That address could not be verified. Please enter a complete street address.");
+            }
+            return response;
+        } catch (IllegalStateException exception) {
+            throw new ApiException(HttpStatus.BAD_GATEWAY,
+                "Address validation is temporarily unavailable. Please try again.");
+        }
+    }
+
+    private static boolean hasText(String value) {
+        return value != null && !value.isBlank();
     }
 }

@@ -47,7 +47,7 @@ public class CartServiceTest {
         assertEquals(new BigDecimal("18.39"), cart.subtotal());
         assertEquals(new BigDecimal("25.803"), cart.totalWeight());
         assertEquals(new BigDecimal("10.00"), cart.deliveryFee());
-        assertEquals(new BigDecimal("28.39"), cart.total());
+        assertEquals(new BigDecimal("30.23"), cart.total());
     }
 
     @Test

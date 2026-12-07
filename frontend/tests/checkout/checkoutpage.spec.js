@@ -24,9 +24,9 @@ test.describe('checkout page', () => {
     await page.goto('/checkout');
 
     await expect(page.getByRole('textbox', { name: 'street address' })).toHaveValue('777 The Alameda');
-    await expect(page.getByRole('textbox', { name: 'city', exact: true })).toHaveValue('San Jose');
-    await expect(page.getByRole('textbox', { name: 'state', exact: true })).toHaveValue('CA');
-    await expect(page.getByRole('textbox', { name: 'ZIP code', exact: true })).toHaveValue('95126');
+    await expect(page.getByRole('textbox', { name: 'city'})).toHaveValue('San Jose');
+    await expect(page.getByRole('textbox', { name: 'state'})).toHaveValue('CA');
+    await expect(page.getByRole('textbox', { name: 'ZIP code'})).toHaveValue('95126');
     await expect(page.getByRole('button', { name: 'pay $3.00' })).toBeEnabled();
 
     // no address means no paying
@@ -45,6 +45,13 @@ test.describe('checkout page', () => {
   test('pay sends the address and goes to the returned url', async ({ page }) => {
     await loginAsCustomer(page);
     await mockApi(page, '**/api/cart', cart);
+    await mockApi(page, '**/api/address/validate', {
+      valid: true,
+      street: '777 The Alameda',
+      city: 'San Jose',
+      state: 'CA',
+      zip: '95126',
+    });
     let sentBody;
     await page.route('**/api/checkout/session', (route) => {
       sentBody = route.request().postDataJSON();
@@ -66,9 +73,55 @@ test.describe('checkout page', () => {
     });
   });
 
+  test('corrected address is shown for review before checkout', async ({ page }) => {
+    await loginAsCustomer(page);
+    await mockApi(page, '**/api/cart', cart);
+    let validationCalls = 0;
+    await page.route('**/api/address/validate', (route) => {
+      validationCalls += 1;
+      route.fulfill({ json: {
+        valid: true,
+        street: '777 Alameda Way',
+        city: 'San Jose',
+        state: 'CA',
+        zip: '95126',
+      } });
+    });
+    let sentBody;
+    await page.route('**/api/checkout/session', (route) => {
+      sentBody = route.request().postDataJSON();
+      route.fulfill({ json: { orderId: 9, url: '/done' } });
+    });
+    await page.goto('/checkout');
+
+    await page.getByRole('button', { name: 'pay $3.00' }).click();
+
+    await expect(page.getByRole('textbox', { name: 'street address' })).toHaveValue('777 Alameda Way');
+    await expect(page.getByRole('status')).toContainText('We corrected your address');
+    await expect(page).toHaveURL(/\/checkout$/);
+
+    await page.getByRole('button', { name: 'pay $3.00' }).click();
+
+    await expect(page).toHaveURL('/done');
+    expect(validationCalls).toBe(2);
+    expect(sentBody.deliveryAddress).toEqual({
+      street: '777 Alameda Way',
+      city: 'San Jose',
+      state: 'CA',
+      zip: '95126',
+    });
+  });
+
   test('out of stock error is shown and the page stays', async ({ page }) => {
     await loginAsCustomer(page);
     await mockApi(page, '**/api/cart', cart);
+    await mockApi(page, '**/api/address/validate', {
+      valid: true,
+      street: '777 The Alameda',
+      city: 'San Jose',
+      state: 'CA',
+      zip: '95126',
+    });
     await mockApi(page, '**/api/checkout/session', { message: 'Some items changed while you were shopping: Apple is sold out.' }, 409);
     await page.goto('/checkout');
 
