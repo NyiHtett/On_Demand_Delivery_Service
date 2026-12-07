@@ -1,7 +1,8 @@
-# On-Demand Delivery Backend
+# On-Demand Delivery Service
 
 ## Technology Stack
 
+- React
 - Java
 - Spring Boot
 - Maven
@@ -9,30 +10,46 @@
 - MySQL
 - JDBC
 
-## Quick Start with Docker
+## Quick Start
 
-Requires Docker Desktop to be running. From the project root, build the images and start the complete application:
+Requires Docker Desktop. From the project root, build the application image and start the services:
 
-```bash
-docker compose up --build
+```sh
+docker compose -f docker/docker-compose.yml -f docker/docker-compose.build.yml up --build
 ```
 
-This builds the frontend and backend images, pulls the MySQL image if needed, creates the containers, and starts all three services:
+Open http://localhost:5173. Use Ctrl+C to stop the services; the database volume is preserved. To run on another host port, set `APP_PORT` in `docker/.env`.
 
-1. MySQL
-2. Spring Boot backend at http://localhost:8080
-3. React frontend at http://localhost:5173
+The application image contains the frontend, backend, and database initialization files. MySQL runs as a separate service. The setup works the same on Windows and macOS.
+
+### Package the app image for a tester
+
+From the project root, build and export the application image:
+
+```sh
+docker compose -f docker/docker-compose.yml -f docker/docker-compose.build.yml build app
+docker save -o docker/on-demand-delivery.tar on-demand-delivery:latest
+```
+
+Send only `docker/on-demand-delivery.tar` and `docker/docker-compose.yml`. On the tester's computer:
+
+```sh
+docker load -i on-demand-delivery.tar
+docker compose up
+```
+
+Put the two files in the same folder and run those commands there. Compose pulls `mysql:8.4` if needed, so the tester needs internet access on first launch.
 
 For later runs, when no Dockerfile or dependency changes are needed:
 
-```bash
-docker compose up
+```sh
+docker compose -f docker/docker-compose.yml up
 ```
 
 To stop and remove the containers and Docker network:
 
-```bash
-docker compose down
+```sh
+docker compose -f docker/docker-compose.yml down
 ```
 
 The named MySQL volume and its data are preserved by `docker compose down`. Normal Docker startup does not reset the database.
@@ -41,7 +58,7 @@ For local development without containerizing the frontend and backend, see [Loca
 
 If another MySQL is already using port 3306, the scripts use 3307 automatically. Playwright end-to-end tests run in Chrome and Firefox.
 
-Settings go in a `.env` file in the project root (it is gitignored, never commit keys):
+Local-development settings go in a `.env` file in the project root (it is gitignored; never commit keys). For Docker, optional service settings can go in `docker/.env`:
 
 ```bash
 STRIPE_SECRET_KEY=sk_test_...      # without it, checkout skips Stripe and marks orders paid right away

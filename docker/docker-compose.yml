@@ -1,0 +1,38 @@
+services:
+  app:
+    image: on-demand-delivery:latest
+    platform: linux/amd64
+    ports:
+      - "${APP_PORT:-5173}:80"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/on_demand_delivery_db
+      SPRING_DATASOURCE_USERNAME: delivery_user
+      SPRING_DATASOURCE_PASSWORD: delivery_password
+      DB_HOST: mysql
+      DB_NAME: on_demand_delivery_db
+      FRONTEND_URL: http://localhost:${APP_PORT:-5173}
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: on_demand_delivery_db
+      MYSQL_USER: delivery_user
+      MYSQL_PASSWORD: delivery_password
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h127.0.0.1", "-uroot", "-proot", "--silent"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+      start_period: 5s
+
+volumes:
+  mysql_data:
