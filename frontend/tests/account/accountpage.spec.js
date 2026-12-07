@@ -35,6 +35,7 @@ function getToken(responseBody) {
 test.describe('Account page frontend', () => {
   test('shows the corrected address immediately after saving', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('api_token', 'test-token'));
+    await page.setViewportSize({ width: 640, height: 900 });
     let updateBody;
     await page.route('**/api/users/me', async (route) => {
       if (route.request().method() === 'PUT') {
@@ -61,6 +62,16 @@ test.describe('Account page frontend', () => {
     });
     await page.goto('/account');
 
+    const addressFieldBoxes = await Promise.all(
+      ['#address-street', '#address-city', '#address-state', '#address-zip'].map((selector) => (
+        page.locator(selector).evaluate((element) => {
+          const { y, height } = element.getBoundingClientRect();
+          return { y: Math.round(y), height: Math.round(height) };
+        })
+      )),
+    );
+    expect(new Set(addressFieldBoxes.map((box) => box.y)).size, JSON.stringify(addressFieldBoxes)).toBe(1);
+    expect(new Set(addressFieldBoxes.map((box) => box.height)).size, JSON.stringify(addressFieldBoxes)).toBe(1);
     await expect(page.locator('#address-street')).toHaveValue('777 The');
     await page.locator('#address-street').fill('777 The Almeda');
     await expect(page.locator('#address-street')).toHaveValue('777 The Almeda');

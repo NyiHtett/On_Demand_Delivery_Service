@@ -60,20 +60,20 @@ function AddressComponent({ address, onChange }) {
         >
           <div className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(4rem,0.6fr)_minmax(6rem,0.8fr)]">
             <label className="grid min-w-0 gap-1">
-              <span className="text-sm font-bold text-ink/70">STREET ADDRESS</span>
+              <span className="block min-h-10 text-sm font-bold leading-5 text-ink/70">STREET ADDRESS</span>
               <input
                 id="address-street"
                 name="street"
                 value={address.street}
                 onChange={handleInputChange}
                 pattern=".*\S+.*"
-                placeholder="Street address"
+                placeholder="Street address, apt/suite/unit"
                 className="min-h-12 w-full rounded-xl border-2 border-brand-green-100 bg-brand-green-50 px-4 text-ink outline-none focus:border-brand-green-600"
               />
             </label>
 
             <label className="grid min-w-0 gap-1">
-              <span className="text-sm font-bold text-ink/70">CITY</span>
+              <span className="block min-h-10 text-sm font-bold leading-5 text-ink/70">CITY</span>
               <input
                 id="address-city"
                 name="city"
@@ -86,7 +86,7 @@ function AddressComponent({ address, onChange }) {
             </label>
 
             <label className="grid min-w-0 gap-1">
-              <span className="text-sm font-bold text-ink/70">STATE</span>
+              <span className="block min-h-10 text-sm font-bold leading-5 text-ink/70">STATE</span>
               <input
                 id="address-state"
                 name="state"
@@ -100,7 +100,7 @@ function AddressComponent({ address, onChange }) {
             </label>
 
             <label className="grid min-w-0 gap-1">
-              <span className="text-sm font-bold text-ink/70">ZIP CODE</span>
+              <span className="block min-h-10 text-sm font-bold leading-5 text-ink/70">ZIP CODE</span>
               <input
                 id="address-zip"
                 name="zip"
