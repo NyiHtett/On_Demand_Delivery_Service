@@ -1,6 +1,7 @@
 services:
   app:
     image: on-demand-delivery:latest
+    platform: linux/amd64
     ports:
       - "${APP_PORT:-5173}:80"
     env_file:
