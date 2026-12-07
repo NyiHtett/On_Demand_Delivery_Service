@@ -24,7 +24,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import com.example.demo.config.SecurityConfig;
 import com.example.demo.dao.UserDao;
-import com.example.demo.dto.CreateProductRequest;
 import com.example.demo.dto.ProductResponse;
 import com.example.demo.dto.UpdateProductRequest;
 import com.example.demo.dto.UserResponse;

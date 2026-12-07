@@ -26,7 +26,7 @@ function ProductLine({ product, onDecrease, onIncrease, onWeightChange, onPriceC
       <div className="grid size-16 shrink-0 place-items-center rounded-xl border border-brand-green-100 bg-paper text-4xl">
         {
          product.imageUrl && !imageFailed ? (
-            <img src={product.imageUrl} alt={product.name} className="size-full object-cover" onError={(e) => setImageFailed(true)}/>
+            <img src={product.imageUrl} alt={product.name} className="size-full object-cover" onError={() => setImageFailed(true)}/>
           ) : (
             <span role="img">🛒</span>
           )

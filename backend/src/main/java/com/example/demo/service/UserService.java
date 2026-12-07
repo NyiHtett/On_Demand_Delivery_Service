@@ -6,7 +6,6 @@ import java.util.Optional;
 import com.example.demo.dao.UserDao;
 import com.example.demo.dto.AccountResponse;
 import com.example.demo.dto.AddressRequest;
-import com.example.demo.dto.AddressValidationResponse;
 import com.example.demo.dto.AuthResponse;
 import com.example.demo.dto.SignUpRequest;
 import com.example.demo.dto.UserResponse;
