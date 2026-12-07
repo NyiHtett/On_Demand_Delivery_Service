@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Header from '../layout/Header';
 import { useState } from 'react';
 import { loginUser, signUpUser } from '../../services/customerService';
@@ -165,6 +165,15 @@ function AuthForm({pageTitle}) {
               >
                 {pageTitle}
               </button>
+              <p className="mt-4 text-center text-sm text-ink/75">
+                {pageTitle === 'Login' ? 'New here? ' : 'Already have an account? '}
+                <Link
+                  to={pageTitle === 'Login' ? '/sign-up' : '/login'}
+                  className="font-bold text-brand-green-700 underline hover:text-brand-green-600"
+                >
+                  {pageTitle === 'Login' ? 'Create an account' : 'Log in'}
+                </Link>
+              </p>
             </section>
           </main>
         </div>
