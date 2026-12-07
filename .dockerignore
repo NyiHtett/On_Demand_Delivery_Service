@@ -1,0 +1,13 @@
+.git
+.env
+.env.*
+**/.env
+**/.env.*
+**/node_modules
+**/target
+**/dist
+**/test-results
+**/test_reports
+**/playwright-report
+**/coverage
+docker/*.tar
