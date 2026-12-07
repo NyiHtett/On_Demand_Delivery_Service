@@ -10,7 +10,6 @@ import NotFoundPage from './pages/NotFoundPage';
 import OrderHistoryPage from './pages/OrderHistoryPage';
 import OrderConfirmationPage from './pages/OrderConfirmationPage';
 import ShoppingOffersPage from './pages/ShoppingOffersPage';
-import AddressForm from './components/address/AddressComponent';
 
 function App() {
   return (
@@ -27,7 +26,6 @@ function App() {
         <Route path="/order-confirmation" element={<OrderConfirmationPage />} />
         <Route path="/manager" element={<ManagerPage />} />
         <Route path="/shop-offers" element={<ShoppingOffersPage />} />
-        <Route path="/address" element={<AddressForm />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
