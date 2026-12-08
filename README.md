@@ -31,7 +31,9 @@ docker compose -f docker/docker-compose.yml -f docker/docker-compose.build.yml b
 docker save -o docker/on-demand-delivery.tar on-demand-delivery:latest
 ```
 
-Send only `docker/on-demand-delivery.tar` and `docker/docker-compose.yml`. On the tester's computer:
+Send only `docker/on-demand-delivery.tar` and `docker/docker-compose.yml`. 
+
+On the tester's computer:
 
 Create the `.env` file in the same folder  
 
