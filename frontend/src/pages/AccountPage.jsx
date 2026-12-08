@@ -15,6 +15,7 @@ import {
   getPaymentMethods,
 } from '../services/paymentMethodService';
 import {
+  isInDeliveryArea,
   isValidAddress,
   splitAddress,
 } from '../components/address/AddressComponent';
@@ -114,6 +115,10 @@ function AccountPage() {
       .some((value) => value.trim() !== '');
     if (hasAddress && !isValidAddress(profile.address)) {
       setProfileError('Enter a complete street address, city, state, and ZIP code, or clear all address fields.');
+      return;
+    }
+    if (hasAddress && !isInDeliveryArea(profile.address)) {
+      setProfileError('Your address must be in San Jose to save it.');
       return;
     }
 

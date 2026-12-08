@@ -1,6 +1,7 @@
 package com.example.demo.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -39,6 +40,44 @@ class AddressValidationServiceTest {
         assertEquals("San Jose", response.city());
         assertEquals("CA", response.state());
         assertEquals("95112", response.zip());
+    }
+
+    @Test
+    void checkAddressRejectsAddressOutsideSanJose() {
+        AddressRequest newYork = new AddressRequest("350 5th Ave", "New York", "NY", "10118");
+
+        ApiException exception = assertThrows(
+            ApiException.class,
+            () -> addressValidationService.checkAddress(newYork)
+        );
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatus());
+        assertEquals(AddressValidationService.OUTSIDE_DELIVERY_AREA_MESSAGE, exception.getMessage());
+    }
+
+    @Test
+    void checkAddressRejectsSanJoseZipWithAnotherCityOrState() {
+        for (AddressRequest mismatched : new AddressRequest[] {
+            new AddressRequest("350 5th Ave", "New York", "CA", "95112"),
+            new AddressRequest("350 5th Ave", "San Jose", "NY", "95112"),
+            new AddressRequest("350 5th Ave", "New York", "NY", "95112"),
+        }) {
+            ApiException exception = assertThrows(
+                ApiException.class,
+                () -> addressValidationService.checkAddress(mismatched)
+            );
+            assertEquals(AddressValidationService.OUTSIDE_DELIVERY_AREA_MESSAGE, exception.getMessage());
+        }
+    }
+
+    @Test
+    void deliveryAreaAcceptsOnlySanJoseZipCodes() {
+        for (String zip : new String[] {"95110", "95112", "95126", "95139", "95148", "95192", "95196", "95112-1234"}) {
+            assertTrue(AddressValidationService.isSanJoseZip(zip), zip);
+        }
+        for (String zip : new String[] {"10118", "95014", "95050", "95111x", "95137", "95115", "", null}) {
+            assertFalse(AddressValidationService.isSanJoseZip(zip), String.valueOf(zip));
+        }
     }
 
     @Test

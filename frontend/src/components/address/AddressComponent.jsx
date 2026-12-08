@@ -9,6 +9,19 @@ export function isValidAddress(address) {
   );
 }
 
+// San Jose ZIP codes (optionally ZIP+4). Keep in sync with AddressValidationService.java.
+const SAN_JOSE_ZIP = /^(?:951(?:1[0-36-9]|2\d|3[0-689]|4[018]|9[0-46]))(?:-\d{4})?$/;
+
+export const OUTSIDE_DELIVERY_AREA_MESSAGE =
+  'Sorry, we only deliver within San Jose. Please enter a San Jose address.';
+
+// City, state and ZIP must all agree on San Jose, CA.
+export function isInDeliveryArea(address) {
+  return (address?.city ?? '').trim().toLowerCase() === 'san jose'
+    && (address?.state ?? '').trim().toUpperCase() === 'CA'
+    && SAN_JOSE_ZIP.test((address?.zip ?? '').trim());
+}
+
 export function useAddress(
   initialValues = { street: '', city: '', state: '', zip: '' },
   onAddressChange
@@ -113,6 +126,12 @@ function AddressComponent({ address, onChange }) {
               />
             </label>
           </div>
+
+          {!addressError && isValidAddress(address) && !isInDeliveryArea(address) && (
+            <p role="alert" className="text-sm font-bold text-red-600">
+              {OUTSIDE_DELIVERY_AREA_MESSAGE}
+            </p>
+          )}
 
           {addressError && (
             <p className="text-sm font-bold text-red-600">

@@ -42,6 +42,31 @@ test.describe('checkout page', () => {
     await expect(page.getByRole('button', { name: 'pay $3.00' })).toBeEnabled();
   }
 
+  test('address outside San Jose shows a message and blocks paying', async ({ page }) => {
+    await loginAsCustomer(page);
+    await mockApi(page, '**/api/cart', cart);
+    await page.goto('/checkout');
+    await expect(page.getByRole('button', { name: 'pay $3.00' })).toBeEnabled();
+
+    await page.getByRole('textbox', { name: 'street address' }).fill('350 5th Ave');
+    await page.getByRole('textbox', { name: 'city' }).fill('New York');
+    await page.getByRole('textbox', { name: 'state' }).fill('NY');
+    await page.getByRole('textbox', { name: 'ZIP code' }).fill('10118');
+
+    await expect(page.getByText('we only deliver within San Jose')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'pay $3.00' })).toBeDisabled();
+
+    // a San Jose ZIP alone is not enough: the city and state must match too
+    await page.getByRole('textbox', { name: 'ZIP code' }).fill('95126');
+    await expect(page.getByText('we only deliver within San Jose')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'pay $3.00' })).toBeDisabled();
+
+    await page.getByRole('textbox', { name: 'city' }).fill('San Jose');
+    await page.getByRole('textbox', { name: 'state' }).fill('CA');
+    await expect(page.getByText('we only deliver within San Jose')).toBeHidden();
+    await expect(page.getByRole('button', { name: 'pay $3.00' })).toBeEnabled();
+  });
+
   test('pay sends the address and goes to the returned url', async ({ page }) => {
     await loginAsCustomer(page);
     await mockApi(page, '**/api/cart', cart);
