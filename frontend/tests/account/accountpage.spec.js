@@ -82,6 +82,27 @@ test.describe('Account page frontend', () => {
     await expect(page.locator('#address-street')).toHaveValue('777 The Alameda');
   });
 
+  test('rejects saving an address outside San Jose', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('api_token', 'test-token'));
+    let updateRequested = false;
+    await page.route('**/api/users/me', async (route) => {
+      if (route.request().method() === 'PUT') updateRequested = true;
+      await route.fulfill({ json: account });
+    });
+    await page.goto('/account');
+    await expect(page.locator('#address-zip')).toHaveValue('95126');
+
+    await page.locator('#address-street').fill('350 5th Ave');
+    await page.locator('#address-city').fill('New York');
+    await page.locator('#address-state').fill('NY');
+    await page.locator('#address-zip').fill('10118');
+    await expect(page.getByText('we only deliver within San Jose')).toBeVisible();
+    await page.getByRole('button', { name: 'update information' }).click();
+
+    await expect(page.getByText('Your address must be in San Jose to save it.')).toBeVisible();
+    expect(updateRequested).toBe(false);
+  });
+
   test("account login, read, update", async ({page}, testInfo) => {
     await runLogIn_OnlyTest(page, testInfo, 
       {

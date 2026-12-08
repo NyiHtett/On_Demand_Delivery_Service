@@ -18,6 +18,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /** Calls Geocodio's Address Validation API before an order is created. */
 @Service
@@ -128,6 +129,9 @@ public class AddressValidationService {
             throw new ApiException(HttpStatus.BAD_REQUEST,
                 "Enter a valid two-letter state and ZIP code.");
         }
+        if (!isInDeliveryArea(city, state, zip)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, OUTSIDE_DELIVERY_AREA_MESSAGE);
+        }
 
         AddressRequest normalizedAddress = new AddressRequest(street, city, state, zip);
         try {
@@ -136,11 +140,32 @@ public class AddressValidationService {
                 throw new ApiException(HttpStatus.BAD_REQUEST,
                     "That address could not be verified. Please enter a complete street address.");
             }
+            // The provider may correct the city, state or ZIP, so check the corrected address too.
+            if (!isInDeliveryArea(response.city(), response.state(), response.zip())) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, OUTSIDE_DELIVERY_AREA_MESSAGE);
+            }
             return response;
         } catch (IllegalStateException exception) {
             throw new ApiException(HttpStatus.BAD_GATEWAY,
                 "Address validation is temporarily unavailable. Please try again.");
         }
+    }
+
+    /** San Jose ZIP codes, optionally with a ZIP+4 suffix. */
+    private static final Pattern SAN_JOSE_ZIP =
+        Pattern.compile("^(?:951(?:1[0-36-9]|2\\d|3[0-689]|4[018]|9[0-46]))(?:-\\d{4})?$");
+    static final String OUTSIDE_DELIVERY_AREA_MESSAGE =
+        "Sorry, we only deliver within San Jose. Please enter a San Jose address.";
+
+    static boolean isSanJoseZip(String zip) {
+        return zip != null && SAN_JOSE_ZIP.matcher(zip.trim()).matches();
+    }
+
+    /** City, state and ZIP must all agree on San Jose, CA. */
+    static boolean isInDeliveryArea(String city, String state, String zip) {
+        return city != null && city.trim().equalsIgnoreCase("San Jose")
+            && state != null && state.trim().equalsIgnoreCase("CA")
+            && isSanJoseZip(zip);
     }
 
     private static boolean hasText(String value) {

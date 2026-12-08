@@ -6,7 +6,7 @@ import { formatMoney } from '../components/orders/DeliveryStatus';
 import { API_TOKEN_KEY } from '../services/apiClient';
 import { getCurrentUser } from '../services/customerService';
 import { cancelCheckout, checkoutCart, getCart, validateAddress } from '../services/orderService';
-import AddressForm, { isValidAddress, splitAddress, useAddress } from '../components/address/AddressComponent';
+import AddressForm, { isInDeliveryArea, isValidAddress, splitAddress, useAddress } from '../components/address/AddressComponent';
 
 function CheckoutPage() {
   const isLoggedIn = Boolean(localStorage.getItem(API_TOKEN_KEY));
@@ -146,7 +146,7 @@ function CheckoutPage() {
 
           <button
             type="submit"
-            disabled={isPaying || !isValidAddress(address)}
+            disabled={isPaying || !isValidAddress(address) || !isInDeliveryArea(address)}
             className="flex min-h-12 w-full items-center justify-center rounded-xl bg-brand-orange-400 px-5 font-display font-bold text-brand-green-700 hover:bg-brand-orange-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isPaying ? 'opening secure payment…' : `pay ${formatMoney(summary.total)}`}
