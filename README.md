@@ -32,12 +32,16 @@ docker save -o docker/on-demand-delivery.tar on-demand-delivery:latest
 ```
 
 Send only `docker/on-demand-delivery.tar` and `docker/docker-compose.yml`. On the tester's computer:
+Create the `.env` file in the same folder  
 
 ```sh
 docker load -i on-demand-delivery.tar
 docker compose up
 ```
-
+Open the app in your browser at:
+```sh
+http://localhost:5173
+```
 Put the two files in the same folder and run those commands there. Compose pulls `mysql:8.4` if needed, so the tester needs internet access on first launch.
 
 For later runs, when no Dockerfile or dependency changes are needed:
