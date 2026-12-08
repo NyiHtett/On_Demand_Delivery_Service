@@ -10,13 +10,13 @@ INSERT INTO users (
 )
 VALUES
     ('Abe Jun', 'abe.jun@example.com', '5105554321',
-     '44009 Osgood Rd, Fremont, CA 94539',
+     '701 N Capitol Ave, San Jose, CA, 95133',
       '$2a$10$MROHWY27yUHhbx1jRu1IXOSr9ilUJgbkEPCWylhHDNQ5kNpNeuLue','Employee'),
     ('Joel East', 'joel.east@example.com', '6505554321',
      '777 Story Rd, San Jose, CA 95122',
       '$2a$10$MROHWY27yUHhbx1jRu1IXOSr9ilUJgbkEPCWylhHDNQ5kNpNeuLue','Employee'),
     ('Po Li', 'po.li@example.com', '2095554321',
-     '3010 W Grant Line Rd, Tracy, CA 95304',
+     '3090 S Bascom Ave, San Jose, CA, 95124',
       '$2a$10$MROHWY27yUHhbx1jRu1IXOSr9ilUJgbkEPCWylhHDNQ5kNpNeuLue','Employee'),
     -- extra customers at different addresses so robot batches have multi-stop routes
     ('Maria Lopez', 'maria.lopez@example.com', '14085550101',
@@ -26,7 +26,7 @@ VALUES
      '1000 Lincoln Ave, San Jose, CA 95125',
      '$2a$10$MROHWY27yUHhbx1jRu1IXOSr9ilUJgbkEPCWylhHDNQ5kNpNeuLue', 'Customer'),
     ('Leah Ni', 'leah.ni@example.com', '2095554321',
-     '3010 W Grant Line Rd, Tracy, CA 95304',
+     '4601 Rotherhaven Way, San Jose, CA, 95111',
       '$2a$10$MROHWY27yUHhbx1jRu1IXOSr9ilUJgbkEPCWylhHDNQ5kNpNeuLue','Customer')
 ON DUPLICATE KEY UPDATE
     user_name = VALUES(user_name),

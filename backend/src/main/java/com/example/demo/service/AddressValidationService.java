@@ -123,7 +123,7 @@ public class AddressValidationService {
         String zip = address.zip() == null ? "" : address.zip().trim();
         if (street.isEmpty() || city.isEmpty() || state.isEmpty() || zip.isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST,
-                "Enter a complete street address, city, state, and ZIP code.");
+                "Enter a complete San Jose street address, city, state, and ZIP code.");
         }
         if (!state.matches("[A-Z]{2}") || !zip.matches("\\d{5}(?:-\\d{4})?")) {
             throw new ApiException(HttpStatus.BAD_REQUEST,
@@ -138,7 +138,7 @@ public class AddressValidationService {
             AddressValidationResponse response = isValid(normalizedAddress);
             if (!response.valid()) {
                 throw new ApiException(HttpStatus.BAD_REQUEST,
-                    "That address could not be verified. Please enter a complete street address.");
+                    "That address could not be verified. Please enter a complete San Jose street address.");
             }
             // The provider may correct the city, state or ZIP, so check the corrected address too.
             if (!isInDeliveryArea(response.city(), response.state(), response.zip())) {
